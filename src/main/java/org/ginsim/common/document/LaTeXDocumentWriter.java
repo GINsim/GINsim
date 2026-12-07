@@ -78,10 +78,16 @@ public class LaTeXDocumentWriter extends DocumentWriter {
 	
 	protected void doOpenParagraph(String style) throws IOException {
 		writer.write("\n\n");
+		openStyleBrace = false;
 		if (style != null) {
-		    writer.write("\\style"+style+"{");
+			Map props = documentStyles == null ? null : documentStyles.getPropertiesForStyle(style);
+			if (props != null && "bold".equals(props.get(DocumentStyle.FONT_WEIGHT))) {
+				writer.write("\\textbf{");
+				openStyleBrace = true;
+			}
 		}
 	}
+	private boolean openStyleBrace = false;
 	
 	protected void doWriteText(String text, boolean newLine) throws IOException {
 		writeEscaped(text);
@@ -165,8 +171,9 @@ public class LaTeXDocumentWriter extends DocumentWriter {
 	}
 
 	protected void doCloseParagraph() throws IOException {
-		if (pos.style != null) {
-		    writer.write("}\n");
+		if (openStyleBrace) {
+			writer.write("}\n");
+			openStyleBrace = false;
 		}
 	}
 
@@ -231,18 +238,25 @@ public class LaTeXDocumentWriter extends DocumentWriter {
 	}
 	
 	protected void doAddLink(String href, String content) throws IOException {
-	    // TODO
+		// no hyperref: write the label only
+		writeEscaped(content != null ? content : href);
 	}
 	protected void doAddAnchor(String name, String content) throws IOException {
 	    // TODO
 	}
+	// remember the environment of each open list to close it properly
+	private final java.util.Deque<String> listEnvironments = new java.util.ArrayDeque<String>();
+
 	protected void doOpenList(String style, boolean numbered) throws IOException {
-		if (numbered) {
-			// FIXME: support numbered list (s/itemize/enumerate/)
-			writer.write("\n\\begin{itemize}\n");
-		} else {
-			writer.write("\n\\begin{itemize}\n");
+		if (style != null && documentStyles != null) {
+			Map props = documentStyles.getPropertiesForStyle(style);
+			if (props != null && props.get(DocumentStyle.LIST_TYPE) != null) {
+				numbered = "O".equals(props.get(DocumentStyle.LIST_TYPE));
+			}
 		}
+		String env = numbered ? "enumerate" : "itemize";
+		listEnvironments.push(env);
+		writer.write("\n\\begin{" + env + "}\n");
 	}
 	protected void doOpenListItem() throws IOException {
 	    writer.write("\\item ");
@@ -251,7 +265,8 @@ public class LaTeXDocumentWriter extends DocumentWriter {
 	    writer.write("\n");
 	}
 	protected void doCloseList() throws IOException {
-        writer.write("\\end{itemize}\n");
+        String env = listEnvironments.isEmpty() ? "itemize" : listEnvironments.pop();
+        writer.write("\\end{" + env + "}\n");
 	}
 
 	protected void doCreateMeta(String meta, String key) throws IOException {

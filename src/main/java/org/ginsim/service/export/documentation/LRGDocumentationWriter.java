@@ -37,6 +37,10 @@ public class LRGDocumentationWriter {
 
     private static ImageExportService SRV_IMAGE = GSServiceManager.getService(ImageExportService.class);
 
+	private static final String LIST_BULLETS = "L1";
+	private static final String LIST_NUMBERED = "L2";
+	private static final String STYLE_SUBTITLE = "subtitle";
+
 	private DocumentWriter doc;
 
 	private final RegulatoryGraph graph;
@@ -183,7 +187,7 @@ public class LRGDocumentationWriter {
 	private void doWriteParameters(int value, List<Object> data, TreeInteractionsModel lfunc) throws IOException {
 		doc.openTableCell(""+value); //Values
 		doc.openTableCell(null); //logical function
-		doc.openList("L1");
+		doc.openList(LIST_BULLETS);
 		for (Object o : data) {
 			if (o instanceof TreeValue) {
 				int nbfunc = lfunc.getChildCount(o);
@@ -208,29 +212,79 @@ public class LRGDocumentationWriter {
 		if (annotations == null) {
 			return;
 		}
+
+		// Annotations without qualifier are grouped under a single "Links" subtitle
+		List<URI> links = new ArrayList<>();
+		List<String> extras = new ArrayList<>();
+		List<org.colomoto.biolqm.metadata.annotations.Annotation> qualified = new ArrayList<>();
 		for (org.colomoto.biolqm.metadata.annotations.Annotation annotation : annotations) {
-			doc.openParagraph(null);
-			doc.writeText(annotation.qualifier == null || annotation.qualifier.term == null
-					|| annotation.qualifier.term.isEmpty() ? "Annotations" : annotation.qualifier.term);
-			doc.closeParagraph();
-			doc.openList("L1");
-			for (URI uri : annotation.uris) {
-				doc.openListItem(null);
-				String link = uri.getCollection() == null
-						? new AnnotationLink(uri.uri(), null).getLink() : uri.getLink();
-				writeLink(link, uri.uri());
-				doc.closeListItem();
+			if (annotation.qualifier == null || annotation.qualifier.term == null
+					|| annotation.qualifier.term.isEmpty()) {
+				links.addAll(annotation.uris);
+				collectExtras(annotation, extras);
+			} else {
+				qualified.add(annotation);
 			}
-			for (String tag : annotation.tags) {
-				doc.openListItem("Tag: " + tag);
-				doc.closeListItem();
-			}
-			for (Map.Entry<String, String> entry : annotation.keyValues.entrySet()) {
-				doc.openListItem(entry.getKey() + ": " + entry.getValue());
-				doc.closeListItem();
-			}
-			doc.closeList();
 		}
+
+		writeUriList("Links", links);
+		writeExtras(extras);
+
+		for (org.colomoto.biolqm.metadata.annotations.Annotation annotation : qualified) {
+			List<String> annotationExtras = new ArrayList<>();
+			collectExtras(annotation, annotationExtras);
+			if (!annotation.uris.isEmpty()) {
+				writeUriList(annotation.qualifier.term, annotation.uris);
+			} else if (!annotationExtras.isEmpty()) {
+				writeSubtitle(annotation.qualifier.term);
+			}
+			writeExtras(annotationExtras);
+		}
+	}
+
+	private void collectExtras(org.colomoto.biolqm.metadata.annotations.Annotation annotation, List<String> extras) {
+		for (String tag : annotation.tags) {
+			extras.add("Tag: " + tag);
+		}
+		for (Map.Entry<String, String> entry : annotation.keyValues.entrySet()) {
+			extras.add(entry.getKey() + ": " + entry.getValue());
+		}
+	}
+
+	/** Write a bold subtitle followed by a numbered list of links. */
+	private void writeUriList(String title, List<URI> uris) throws IOException {
+		if (uris == null || uris.isEmpty()) {
+			return;
+		}
+		writeSubtitle(title);
+		doc.openList(LIST_NUMBERED);
+		for (URI uri : uris) {
+			doc.openListItem(null);
+			String link = uri.getCollection() == null
+					? new AnnotationLink(uri.uri(), null).getLink() : uri.getLink();
+			writeLink(link, uri.uri());
+			doc.closeListItem();
+		}
+		doc.closeList();
+	}
+
+	/** Write tags and key/value pairs as a plain bullet list. */
+	private void writeExtras(List<String> extras) throws IOException {
+		if (extras.isEmpty()) {
+			return;
+		}
+		doc.openList(LIST_BULLETS);
+		for (String extra : extras) {
+			doc.openListItem(extra);
+			doc.closeListItem();
+		}
+		doc.closeList();
+	}
+
+	private void writeSubtitle(String title) throws IOException {
+		doc.openParagraph(STYLE_SUBTITLE);
+		doc.writeText(title);
+		doc.closeParagraph();
 	}
 
 	private void writeNotes(String notes) throws IOException {
@@ -255,7 +309,8 @@ public class LRGDocumentationWriter {
         if (links == null || links.size() < 1) {
             return;
         }
-        doc.openList("L1");
+        writeSubtitle("Links");
+        doc.openList(LIST_NUMBERED);
         for (AnnotationLink lnk: links) {
             doc.openListItem(null);
             writeLink(lnk.getLink(), lnk.toString());
@@ -279,8 +334,12 @@ public class LRGDocumentationWriter {
 	 */
 	private void setDocumentStyles() {
 		DocumentStyle styles = doc.getStyles();
-		styles.addStyle("L1");
+		styles.addStyle(LIST_BULLETS);
 		styles.addProperty(DocumentStyle.LIST_TYPE, "U");
+		styles.addStyle(LIST_NUMBERED);
+		styles.addProperty(DocumentStyle.LIST_TYPE, "O");
+		styles.addStyle(STYLE_SUBTITLE);
+		styles.addProperty(DocumentStyle.FONT_WEIGHT, "bold");
 		styles.addStyle("table");
 		styles.addProperty(DocumentStyle.TABLE_BORDER, 1);
 	}

@@ -121,13 +121,23 @@ public class OOoDocumentWriter extends DocumentWriter {
 				
 				Object listtype = m_style.get(DocumentStyle.LIST_TYPE);
 				if (listtype != null) {
+					boolean numbered = "O".equals(listtype);
 					xmlw.openTag("text:list-style");
 					xmlw.addAttr("style:name", style);
-					double spacing = 0.5;
-					for (int i=0 ; i<10 ; i++) {
-						xmlw.openTag("text:list-level-style-bullet");
-						xmlw.addAttr("text:level", ""+i);
-						xmlw.addAttr("text:bullet-char", "\u2022");
+					double spacing = numbered ? 0.9 : 0.5;
+					for (int i=1 ; i<=10 ; i++) {
+						if (numbered) {
+							// numbered list: "[1]", "[2]", ... (restarts for each list)
+							xmlw.openTag("text:list-level-style-number");
+							xmlw.addAttr("text:level", ""+i);
+							xmlw.addAttr("style:num-prefix", "[");
+							xmlw.addAttr("style:num-suffix", "]");
+							xmlw.addAttr("style:num-format", "1");
+						} else {
+							xmlw.openTag("text:list-level-style-bullet");
+							xmlw.addAttr("text:level", ""+i);
+							xmlw.addAttr("text:bullet-char", "\u2022");
+						}
 						xmlw.openTag("style:list-level-properties");
 						xmlw.addAttr("text:space-before", (i-1)*spacing+"cm");
 						xmlw.addAttr("text:min-label-width", spacing+"cm");
@@ -139,6 +149,13 @@ public class OOoDocumentWriter extends DocumentWriter {
 					xmlw.openTag("style:style");
 					xmlw.addAttr("style:name", style);
 					xmlw.addAttr("style:family", "paragraph"); // FIXME:
+					xmlw.addAttr("style:parent-style-name", "Standard");
+					Object weight = m_style.get(DocumentStyle.FONT_WEIGHT);
+					if (weight != null) {
+						xmlw.openTag("style:text-properties");
+						xmlw.addAttr("fo:font-weight", weight.toString());
+						xmlw.closeTag();
+					}
 				
 	//				StringBuffer buf = new StringBuffer(style);
 	//				buf.append('{');

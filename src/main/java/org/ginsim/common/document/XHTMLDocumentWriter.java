@@ -44,6 +44,7 @@ public class XHTMLDocumentWriter extends DocumentWriter {
 		m_stylesWriters.put(DocumentStyle.FONT_SIZE, new SimpleStyleWriter("font-size: ", "pt;"));
 		m_stylesWriters.put(DocumentStyle.HEIGHT, new SimpleStyleWriter("height: ", "px;"));
 		m_stylesWriters.put(DocumentStyle.WIDTH, new SimpleStyleWriter("width: ", "px;"));
+		m_stylesWriters.put(DocumentStyle.FONT_WEIGHT, new SimpleStyleWriter("font-weight: ", ";"));
 		m_stylesWriters.put(DocumentStyle.TABLE_BORDER, new BorderStyleWriter());
 	}
 
@@ -279,6 +280,12 @@ public class XHTMLDocumentWriter extends DocumentWriter {
 				}
 				buf.append("}\n");
 				xmlw.addContent(bufHeader.toString()+"{"+buf.toString());
+				if ("O".equals(properties.get(DocumentStyle.LIST_TYPE))) {
+					// numbered lists are displayed as [1], [2], ... (as in the ODT export)
+					xmlw.addContent("\n."+style+" {list-style: none; counter-reset: gsitem; padding-left: 2.5em;}\n"
+							+ "."+style+" li {counter-increment: gsitem; position: relative;}\n"
+							+ "."+style+" li::before {content: \"[\" counter(gsitem) \"]\"; position: absolute; left: -2.5em;}\n");
+				}
 			}
 			xmlw.closeTag();	
 		}

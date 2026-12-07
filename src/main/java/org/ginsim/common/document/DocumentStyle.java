@@ -23,6 +23,8 @@ public class DocumentStyle {
 	public static final String HEIGHT = "height";
 	public static final String FONT_SIZE = "font-size";
 	public static final String TABLE_BORDER = "table-border";
+	/** Font weight of a paragraph style: "bold" or "normal" */
+	public static final String FONT_WEIGHT = "font-weight";
 	
 	private Map<String, Map> styles;
 	private String curStyle;
