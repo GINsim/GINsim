@@ -118,6 +118,7 @@ class TestGenericDocumentExport {
 						"<node id=\"G0\" maxvalue=\"1\"><annotation><linklist>"
 						+ "<link xlink:href=\"unknown:one\"/><link xlink:href=\"unknown:two\"/>"
 						+ "<link xlink:href=\"relative/path\"/><link xlink:href=\"hugo:6973\"/>"
+						+ "<link xlink:href=\"\"/>"
 						+ "</linklist><comment>legacy node</comment></annotation>")
 				.replace("<edge id=\"G0:G1\" from=\"G0\" to=\"G1\" minvalue=\"1\" sign=\"positive\">",
 						"<edge id=\"G0:G1\" from=\"G0\" to=\"G1\" minvalue=\"1\" sign=\"positive\">"

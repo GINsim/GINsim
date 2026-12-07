@@ -417,10 +417,11 @@ public final class RegulatoryParser extends GsXMLHelper {
         if (link == null) {
             link = attributes.getValue("http://www.w3.org/1999/xlink", "href");
         }
-        if (link == null || link.isEmpty()) {
-            throw new SAXException("Missing annotation link href");
+        if (link == null || link.trim().isEmpty()) {
+            // Old models may contain empty links (blank entries in the link list): ignore them
+            return;
         }
-        annotator.openBlock("").getSelectedAnnotation().uris.add(new URI(null, link));
+        annotator.openBlock("").getSelectedAnnotation().uris.add(new URI(null, link.trim()));
     }
 
     private void storeMaxValueForCheck(RegulatoryEdge key, byte maxvalue) {
